@@ -451,7 +451,7 @@ end
 ---Invoke manually to move the animation to the next frame.
 function AnimatedSprite:updateAnimation()
 	if (self._enabled) then
-		self._ticks += math.floor(1 * GSM)
+		self._ticks += math.floor(1 * dt)
 		local doAnimation = false
 		if type(self.states[self.currentState].tickStep) == "table" then
 			if ((self._ticks - self._previousTicks) >= self.states[self.currentState].tickStep[self._currentFrame - (self.states[self.currentState].firstFrameIndex - 1)]) then
@@ -477,9 +477,9 @@ function AnimatedSprite:updateAnimation()
 			drawFrame(self)
 
 			if type(self.states[self.currentState].tickStep) == "table" then
-				self._previousTicks += state.tickStep[self._currentFrame - (self.states[self.currentState].firstFrameIndex - 1)] * 1/GSM
+				self._previousTicks += state.tickStep[self._currentFrame - (self.states[self.currentState].firstFrameIndex - 1)] * 1/dt
 			elseif type(self.states[self.currentState].tickStep) == "number" then
-				self._previousTicks += state.tickStep * 1/GSM
+				self._previousTicks += state.tickStep * 1/dt
 			end
 		end
 	end

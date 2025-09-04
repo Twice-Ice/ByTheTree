@@ -18,13 +18,8 @@ function Spike:init(player)
     self.angle = (pd.getCrankPosition() - 90)
     self.angleChange = 0
     self.distance = 50
-    self.spikeXCoordinate = self.distance * math.cos(self.angle/(180/math.pi))
-    self.spikeYCoordinate = self.distance * math.sin(self.angle/(180/math.pi))
-    if self.spikeYCoordinate > ground + 5 then
-        self.spikeYCoordinate -= (self.spikeYCoordinate - (ground + 5)) 
-    end
-
-    self:moveTo(realPlayerX + math.ceil(self.spikeXCoordinate), realPlayerY + math.ceil(self.spikeYCoordinate))
+    
+    self:handleSpikeAimInput()
 
     self:setStates({
         {
@@ -54,8 +49,6 @@ function Spike:handleState()
 
     if self.currentState == "aimSpike" then
         self:handleSpikeAimInput()
-    -- elseif self.currentState == "spike" then
-    --     self:handleSpikeInput()
     else
         self:remove()
     end

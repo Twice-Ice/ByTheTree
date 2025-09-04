@@ -21,7 +21,7 @@ if (!$dontbuild)
 # Build
 if (!$dontbuild)
 {
-    pdc -sdkpath "$Env:PLAYDATE_SDK_PATH" "$source" "$pdx"
+    pdx -sdkpath "$Env:PLAYDATE_SDK_PATH" "$source" "$pdx"
 }
 
 # Close Simulator

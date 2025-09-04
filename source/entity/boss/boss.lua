@@ -178,7 +178,7 @@ end
 function Boss:setInvincibleTrue(duration)
     -- to avoid the bug where GSM can make this timer really long
     local fakeGSM = 1
-    if GSM < .5 then
+    if dt < .5 then
         fakeGSM = 1.5
     end
 
@@ -204,7 +204,7 @@ end
 function Boss:updateAttackCollideRect(firstFrameIndex, direction)
     -- https://www.desmos.com/calculator/pv9vj8xurp -- graph showing how this all works (kinda?)
     if direction == "left" then
-        -- for x you take the inverse of x, -x; add the length of the sprite table, 64; and then subtract the width of the collision rect.
+        -- for x you take the inverse of x, -x; add the length of the sprite table, 64, and then subtract the width of the collision rect.
         self:setCollideRect(((-self.attackRectTable[self._currentFrame - firstFrameIndex][1] + 64) - self.attackRectTable[self._currentFrame - firstFrameIndex][3]), self.attackRectTable[self._currentFrame - firstFrameIndex][2], self.attackRectTable[self._currentFrame - firstFrameIndex][3], self.attackRectTable[self._currentFrame - firstFrameIndex][4])
     elseif direction == "right" then
         self:setCollideRect(self.attackRectTable[self._currentFrame - firstFrameIndex][1], self.attackRectTable[self._currentFrame - firstFrameIndex][2], self.attackRectTable[self._currentFrame - firstFrameIndex][3], self.attackRectTable[self._currentFrame - firstFrameIndex][4])
@@ -260,18 +260,18 @@ function Boss:handleFollowInput()
     else
         if math.abs(self.attackLocation - self.distanceToPlayerX) <= math.abs(-self.attackLocation - self.distanceToPlayerX) then
             if self.distanceToPlayerX < self.attackLocation then
-                self.realX += (self.moveSpeed * .9) * GSM
+                self.realX += (self.moveSpeed * .9) * dt
                 self.globalFlip = 0
             elseif self.distanceToPlayerX > self.attackLocation then
-                self.realX -= self.moveSpeed * GSM
+                self.realX -= self.moveSpeed * dt
                 self.globalFlip = 1
             end
         else
             if self.distanceToPlayerX < -self.attackLocation then
-                self.realX += self.moveSpeed * GSM
+                self.realX += self.moveSpeed * dt
                 self.globalFlip = 0
             elseif self.distanceToPlayerX > -self.attackLocation then
-                self.realX -= (self.moveSpeed * .9) * GSM
+                self.realX -= (self.moveSpeed * .9) * dt
                 self.globalFlip = 1
             end
         end
@@ -279,33 +279,33 @@ function Boss:handleFollowInput()
 end
 
 function Boss:handleDashInput()
-    if math.abs(self.distanceToPlayerX) >= self.attackLocation - ((self.moveSpeed * 3) * GSM) and math.abs(self.distanceToPlayerX) <= self.attackLocation + ((self.moveSpeed * 3) * GSM) then
+    if math.abs(self.distanceToPlayerX) >= self.attackLocation - ((self.moveSpeed * 3) * dt) and math.abs(self.distanceToPlayerX) <= self.attackLocation + ((self.moveSpeed * 3) * dt) then
         self:changeToNextAttack(self.nextAttack)
         self.dashTimer:remove() -- timer doesn't remove otherwise and you can "dash lock" the boss if you walk towards the boss while it's in an attack state
     elseif self.globalFlip == 1 then -- left
-        self.realX -= (self.moveSpeed * 3) * GSM
+        self.realX -= (self.moveSpeed * 3) * dt
     elseif self.globalFlip == 0 then -- right
-        self.realX += (self.moveSpeed * 3) * GSM
+        self.realX += (self.moveSpeed * 3) * dt
     end
 end
 
 function Boss:handleSlashInput()
     -- turns the current selected frame into a number starting at 1, then uses that to move the correct amount of speed depending on the current animation frame.
     if self.globalFlip == 1 then -- left
-        self.realX -= (self.attackSpeedTable[self._currentFrame - 10]) * GSM
+        self.realX -= (self.attackSpeedTable[self._currentFrame - 10]) * dt
         self:updateAttackCollideRect(10, "left")
     elseif self.globalFlip == 0 then -- right
-        self.realX += (self.attackSpeedTable[self._currentFrame - 10]) * GSM
+        self.realX += (self.attackSpeedTable[self._currentFrame - 10]) * dt
         self:updateAttackCollideRect(10, "right")
     end
 end
 
 function Boss:handleStompShockInput()
     if self.globalFlip == 1 then -- left
-        self.realX -= (self.attackSpeedTable[self._currentFrame - 20]) * GSM
+        self.realX -= (self.attackSpeedTable[self._currentFrame - 20]) * dt
         self:updateAttackCollideRect(20, "left")
     elseif self.globalFlip == 0 then -- right
-        self.realX += (self.attackSpeedTable[self._currentFrame - 20]) * GSM
+        self.realX += (self.attackSpeedTable[self._currentFrame - 20]) * dt
         self:updateAttackCollideRect(20, "right")
     end
 end
@@ -322,7 +322,7 @@ function Boss:changeToIdleState(time)
 
     -- to avoid the bug where GSM can make this timer really long
     local fakeGSM = 1
-    if GSM < .5 then
+    if dt < .5 then
         fakeGSM = 1.5
     end
 
@@ -396,7 +396,7 @@ function Boss:changeToDashState(direction, duration)
 
     -- to avoid the bug where GSM can make this timer really long
     local fakeGSM = 1
-    if GSM < .5 then
+    if dt < .5 then
         fakeGSM = 1.5
     end
 
@@ -483,7 +483,7 @@ function Boss:applyGravity(multiplier)
     if multiplier == nil then multiplier = 1 end
 
     if self.y < ground then
-        if self.y + ((self.yAcceleration * GSM) * multiplier) > ground then
+        if self.y + ((self.yAcceleration * dt) * multiplier) > ground then
             --prevents player from falling below ground
             self:moveBy(0, ground - self.y)
             --resets player gravity because player is now on ground
@@ -491,17 +491,17 @@ function Boss:applyGravity(multiplier)
             self.isJumping = false
             self.usedSpike = false
             self:changeToIdleState()
-        elseif GSM == 0 then
+        elseif dt == 0 then
             -- this little bit prevents the player from being stuck flying if they somehow get their y acceleration to be 0
             self.yAcceleration = self.storedYAcceleration
         else
             -- active gravity function
-            self:moveBy(0, ((self.yAcceleration * GSM) * multiplier))
-            if self.yAcceleration * (1 + ((.12 * GSM) * multiplier)) < ((self.maxFallSpeed * GSM) * multiplier) then
+            self:moveBy(0, ((self.yAcceleration * dt) * multiplier))
+            if self.yAcceleration * (1 + ((.12 * dt) * multiplier)) < ((self.maxFallSpeed * dt) * multiplier) then
                 -- how fast gravity increases. Higher number = more gravity
-                self.yAcceleration *= 1 + ((.12 * GSM) * multiplier)
+                self.yAcceleration *= 1 + ((.12 * dt) * multiplier)
             else
-                self.yAcceleration = ((self.maxFallSpeed * GSM) * multiplier) -- max player fall speed
+                self.yAcceleration = ((self.maxFallSpeed * dt) * multiplier) -- max player fall speed
             end
         end
     end

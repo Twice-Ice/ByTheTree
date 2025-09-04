@@ -6,12 +6,12 @@ local gfx <const> = pd.graphics
 class('Player').extends("Entity")
 
 function Player:init(x, y)
-    local playerTable = gfx.imagetable.new("entity/player/playerImages/player-table-64-64")
+    local playerTable = gfx.imagetable.new("entity/player/playerImages/player-table-96-96")
     self.tickStepTable = {
         idle = {25, 15, 20},
         run = 4,
         jump = 1, -- anything that is at a value of 1 doesn't have an animation, most likely
-        slash = {2, 2, 3, 1}, -- really wanna make it so that I can pass a table into here and still get it to run. gotta edit animatedSprite for that to work tho.
+        slash = {2, 2, 4, 5},
         airSlash = 1,
         dash = 1,
         dashJump = 1,
@@ -40,7 +40,7 @@ function Player:init(x, y)
         },
         {
             name = "slash",
-            firstFrameIndex = 11,
+            firstFrameIndex = 21,
             framesCount = 4,
             tickStep = self.tickStepTable.slash,
             nextAnimation = "idle"
@@ -89,7 +89,7 @@ function Player:init(x, y)
 
     --the table that was here and optimized stuff was called a "dispach table"
 
-    self:setCollideRect(13+8, 12+8, 22, 28)
+    self:setCollideRect(21+16, 20+16, 22, 28)
     self:setGSM()
 end
 
@@ -100,7 +100,7 @@ function Player:update()
 
         self:updateAnimation()
 
-        if GSM ~= 0 then
+        if dt ~= 0 then
             self:handleState()
         end
 
@@ -135,19 +135,74 @@ function Player:resetRotation()
     end
 end
 
-function Player:yVeloRotation()
-    self:setRotation(math.sin(self.yVelo/self.xVelo))
+function Player:velocityRotation()
+    local angle = math.deg(math.atan2(self.yVelo, self.xVelo)) + 90
+
+    if self.xVelo < 0 then
+        angle *= -1
+    end
+
+    self:setRotation(angle)
+end
+
+-- table determines the speed at the current place in the table/frame
+function Player:frameBasedMovement(direction, table, drag)
+    if #table ~= self.states[self.currentState].framesCount then
+        local nothing = nil
+        assert(nothing, "the length of the Table doesn't matcht the length of the animation.")
+    end
+
+    local currentFrame = self._currentFrame - (self.states[self.currentState].firstFrameIndex - 1)
+
+
+    local function checkVelo()
+        if self.xVelo > 0 then
+            return false
+        else
+            return true
+        end
+    end
+
+    if direction == "left" or self.xVelo < 0 or self.globalFlip == 1 then
+        if not checkVelo() and currentFrame == 1 then
+            self.xVelo *= -1
+        end
+
+        if self.xVelo > -table[currentFrame] then
+            self.xVelo -= 1 * dt
+        else
+            self:doXDrag(drag)
+        end
+    elseif direction == "right" or self.xVelo > 0 or self.globalFlip == 0 then
+        if checkVelo() and currentFrame == 1 then
+            self.xVelo *= -1
+        end
+
+        if self.xVelo < table[currentFrame] then
+            self.xVelo += 1 * dt
+        else
+            self:doXDrag(drag)
+        end
+    end
 end
 
 -- main player controler
 function Player:handleState()
-    playerX += (self.xVelo * GSM)
-    if self.y + (self.yVelo * GSM) > ground then
-        self:moveTo(self.x, ground)
-    else
-        self:moveBy(0, self.yVelo * GSM)
+    playerX += (self.xVelo * dt)
+    camera -= self.xVelo * dt
+    print(self.currentState)
+    if camera < -800 then
+        camera = -800
+    end
+    if camera > 0 then
+        camera = 0
     end
     
+    if self.y + (self.yVelo * dt) > ground then
+        self:moveTo(self.x, ground)
+    else
+        self:moveBy(0, self.yVelo * dt)
+    end
 
     if self.currentState == "idle" then
         self:applyGravity()
@@ -164,7 +219,6 @@ function Player:handleState()
     elseif self.currentState == "slash" then
         self:applyGravity()
         self:handleSlashInput()
-    
     elseif self.currentState == "aimSpike" then
         self:applyGravity()
         self:handleAimSpikeInput()
@@ -229,10 +283,11 @@ function Player:handleAirInput()
 end
 
 function Player:handleSlashInput()
+    local speedTable = {4, 4, 5.5, 1}
     if pd.buttonIsPressed(pd.kButtonLeft) then
-        self:doMoveX("left", self.runSpeed * 1.05)
+        self:frameBasedMovement("left", speedTable, 1.3)
     elseif pd.buttonIsPressed(pd.kButtonRight) then
-        self:doMoveX("right", self.runSpeed * 1.05)
+        self:frameBasedMovement("right", speedTable, 1.3)
     end
 end
 
@@ -245,9 +300,9 @@ function Player:handleDashInput()
 
     -- makes dash longer if the direction is held.
     -- these timers continue after your state is changed.
-    pd.timer.performAfterDelay(500 * (1/GSM), function ()
+    pd.timer.performAfterDelay(500 * (1/dt), function ()
         if pd.buttonIsPressed(pd.kButtonB) then
-            pd.timer.performAfterDelay(500 * (1/GSM), function ()
+            pd.timer.performAfterDelay(500 * (1/dt), function ()
                 if self.currentState == "dash" then
                     self:changeToIdleState()
                 elseif self.currentState == "dashJump" then
@@ -290,14 +345,8 @@ function Player:handleAimSpikeInput()
 end
 
 function Player:handleSpikeInput()
-    print(self.y, self.xVelo, self.yVelo, (math.atan(self.xVelo/self.yVelo)) * (180/math.pi) + 90)
     self:doXDrag(0.2)
-    local angle = (-math.atan(self.xVelo/self.yVelo)) * (180/math.pi)
-    if angle >= 270 or (angle >= 0 and angle <= 90) then
-        self:setRotation(angle)
-    else
-        self:setRotation(angle + 180)
-    end
+    self:velocityRotation()
 
     -- bounces the playerY
     if self.bouncedSpike == false then
@@ -319,7 +368,7 @@ function Player:handleSpikeInput()
         end
     end
 
-    if math.abs(self.xVelo) < 0.5 and math.abs(self.yVelo) < 0.5 then
+    if math.abs(self.xVelo) < 0.01 and math.abs(self.yVelo) < 0.01 then
         self.bouncedSpike = false
         if self.y < ground then
             self:changeToJumpState()
@@ -391,6 +440,7 @@ function Player:changeToAimSpikeState()
     self:changeState("aimSpike")
 end
 
+
 function Player:changeToSpikeState()
     self.usedSpike = true
 
@@ -398,11 +448,11 @@ function Player:changeToSpikeState()
     self.yVelo = 0
 
     if (spikeAngle >= 0 and spikeAngle < 90) then
-        self.yVelo += 7.5 * math.sin(spikeAngle/(180/math.pi))
-        self.xVelo += 12 * math.cos(spikeAngle/(180/math.pi))
+        self.yVelo += 10 * math.sin(spikeAngle/(180/math.pi))
+        self.xVelo += 5 * math.cos(spikeAngle/(180/math.pi))
     elseif (spikeAngle >= 270 and spikeAngle < 360) then
-        self.yVelo += 7.5 * math.sin(spikeAngle/(180/math.pi))
-        self.xVelo += 12 * math.cos(spikeAngle/(180/math.pi))
+        self.yVelo += 10 * math.sin(spikeAngle/(180/math.pi))
+        self.xVelo += 5 * math.cos(spikeAngle/(180/math.pi))
     else
         self.yVelo += 4 * math.sin(spikeAngle/(180/math.pi))
         self.xVelo += 13 * math.cos(spikeAngle/(180/math.pi))
@@ -418,15 +468,14 @@ function Player:changeToSpikeState()
 end
 
 function Player:changeToSlashState()
+    local collider = {0, 20, 48, 10}
     if self.globalFlip == 1 then -- left
-        Slash(self.x, "left", self.groundSlashDuration * (1/GSM))
+        Slash(self.x, "left", collider)
     elseif self.globalFlip == 0 then -- right
-        Slash(self.x, "right", self.groundSlashDuration * (1/GSM))
+        Slash(self.x, "right", collider)
     end
     self:changeState("slash")
     self.currentStateNumber = 5
-
-    
 end
 
 -- Physics Helper Functions
@@ -452,11 +501,11 @@ function Player:applyGravity(multiplier)
     end
 
     if self.y < ground then
-        if self.y + (self.yVelo * multiplier) * GSM >= ground then -- if you're going to move past the ground.
+        if self.y + (self.yVelo * multiplier) * dt >= ground then -- if you're going to move past the ground.
             touchGrass()
         else -- if you're just trying to apply gravity.
             if self.yVelo < self.maxFallSpeed then
-                self.yVelo += (0.75 * multiplier) * GSM
+                self.yVelo += (0.75 * multiplier) * dt
             end
         end
     else
@@ -465,25 +514,25 @@ function Player:applyGravity(multiplier)
 end
 
 function Player:doXDrag(drag)
-    if math.abs(self.xVelo) <= 1 * GSM then    
+    if math.abs(self.xVelo) <= 1 * dt then    
         self.xVelo = 0
     elseif self.xVelo > 0 then
-        self.xVelo -= drag * GSM
+        self.xVelo -= drag * dt
     elseif self.xVelo < 0 then
-        self.xVelo += drag * GSM
+        self.xVelo += drag * dt
     end
 end
 
 function Player:doMoveX(direction, speed)
     if direction == "left" then
         if self.xVelo > -speed then
-            self.xVelo -= 1 * GSM
+            self.xVelo -= 1 * dt
         else
             self:doXDrag(1)
         end
     elseif direction == "right" then
         if self.xVelo < speed then
-            self.xVelo += 1 * GSM
+            self.xVelo += 1 * dt
         else
             self:doXDrag(1)
         end
@@ -514,11 +563,11 @@ function Player:handleCollisions()
 
                         if self.currentState == "aimSpike" then
                             self.HP -= damage * 1.5
-                            self:setInvincibleTrue(800 * 1/GSM)
+                            self:setInvincibleTrue(800 * 1/dt)
                             setShakeAmount(7)
                         else
                             self.HP -= damage
-                            self:setInvincibleTrue(invincibleTime * 1/GSM)
+                            self:setInvincibleTrue(invincibleTime * 1/dt)
                             setShakeAmount(5)
                         end
 

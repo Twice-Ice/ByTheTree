@@ -11,6 +11,8 @@ import "entity/boss/boss"
 import "environment/ground/ground"
 import "environment/background/mountains"
 import "environment/screenShake/screenShake"
+import "environment/testBG/testBG"
+import "environment/testBG/projectile"
 import "scripts/AnimatedSprite"
 import "entity/entity"
 
@@ -32,14 +34,13 @@ pd.display.setRefreshRate(fps)
 -- game speed variables
 defaultGameSpeed = 1 -- if defaultGameSpeed = fps then GSM = 1
 gameSpeed = defaultGameSpeed
-GSM = gameSpeed * fps/fps
---GSM; Game Speed Multiplier
+dt = gameSpeed * fps/fps
+--GSM; Game Speed Multiplier lmfao it's fucking delta time, I REINVENTED DT BEFORE I KNEW WHAT IT WAS LMFAOOOOO
 -- higher gameSpeed means higher movement/calculations value. *everything related to movement  SHOULD be multiplied by the GSM*
-
-
 
 -- player related variables
 playerX = 0
+camera = 0
 bossState = nil
 ground = 204
 totalDistanceTraveled = 0
@@ -51,6 +52,7 @@ ZIndexTable = {
 	Boss = 60,
 	Player = 50,
 	Slashes = 49,
+	TestBG = 25,
 	Mountains = 10,
 }
 
@@ -106,18 +108,20 @@ end
 
 local function startGame()
 	Player(200, ground)
-	Boss(200, ground)
-	for i = 0, 11 do
-		local distance = 10
-		Ground(0 + (i * 40), 230, 1, ZIndexTable.Ground, 0 + i)
-		-- Ground(0 + (i * 40), 230 - distance, .9, ZIndexTable.Player - 1, 0 + i)
-		-- Ground(0 + (i * 40), 230 - distance*2, .8, ZIndexTable.Player - 2, i)
-		-- Ground(0 + (i * 40), 230 - distance*3, .7, ZIndexTable.Player - 3, i)
-	end
+	-- Boss(200, ground) 
+	TestBG(0, 0, ZIndexTable.TestBG)
+	-- Projectile(120, ground, 1)
+	-- for i = 0, 11 do
+	-- 	local distance = 10
+	-- 	Ground(0 + (i * 40), 230, 1, ZIndexTable.Ground, 0 + i)
+	-- 	-- Ground(0 + (i * 40), 230 - distance, .9, ZIndexTable.Player - 1, 0 + i)
+	-- 	-- Ground(0 + (i * 40), 230 - distance*2, .8, ZIndexTable.Player - 2, i)
+	-- 	-- Ground(0 + (i * 40), 230 - distance*3, .7, ZIndexTable.Player - 3, i)
+	-- end
 
-	for i = 0, 5 do
-		Mountains(0 + (i * 100), 120, 0 + i, mountainsTileTable[i], .25, ZIndexTable.Mountains)
-	end
+	-- for i = 0, 5 do
+	-- 	Mountains(0 + (i * 100), 120, 0 + i, mountainsTileTable[i], .25, ZIndexTable.Mountains)
+	-- end
 end
 
 startGame()
@@ -129,7 +133,7 @@ function playdate.update()
 		currentFrame = 1
 	end
 
-	GSM = gameSpeed * fps/fps
+	dt = gameSpeed * fps/fps
 	pd.drawFPS(0,0) -- FPS widget
 	gfx.sprite.update()
 	pd.timer.updateTimers()

@@ -5,7 +5,7 @@ local gfx <const> = pd.graphics
 
 class('Slash').extends("AnimatedSprite")
 
-function Slash:init(x, direction)
+function Slash:init(x, direction, collider)
     local slashTable = gfx.imagetable.new("entity/player/playerImages/slash-table-32-32")
     Slash.super.init(self, slashTable)
 
@@ -24,9 +24,11 @@ function Slash:init(x, direction)
         }
     }, true, "slash")
 
-    
-
-    self:setCollideRect(-5, -5, 42, 42)
+    if self.direction == "left" then
+        self:setCollideRect(((-collider[1] + 32) - collider[3]), collider[2], collider[3], collider[4])
+    elseif self.direction == "right" then
+        self:setCollideRect(collider[1], collider[2], collider[3], collider[4])
+    end
 end
 
 function Slash:update()
